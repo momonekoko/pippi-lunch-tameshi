@@ -204,7 +204,7 @@ var tt,et;
 function $(i){return document.getElementById(i)}
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function say(t){var e=$("toast");e.textContent=t;e.className="on";clearTimeout(tt);tt=setTimeout(function(){e.className=""},2400)}
-function err(e){var m=e&&e.message?e.message:String(e);if(/Failed to fetch|NetworkError|Load failed/i.test(m))m="通信できませんでした。電波の状態を確かめて、もう一度お試しください。";var b=$("err");b.textContent=m;b.hidden=false;clearTimeout(et);et=setTimeout(function(){b.hidden=true},7000)}
+function err(e){var m=e&&e.message?e.message:String(e);if(/Failed to fetch|NetworkError|Load failed/i.test(m))m="通信できませんでした。電波の状態を確かめて、もう一度お試しください。";var b=$("err");b.textContent=m;b.hidden=false;window.scrollTo(0,0);clearTimeout(et);et=setTimeout(function(){b.hidden=true},7000)}
 function fd(s){var p=s.split("-");return p[0]+"年"+Number(p[1])+"月"+Number(p[2])+"日"}
 function stars(n){return "★".repeat(n)+"☆".repeat(5-n)}
 function today(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
@@ -306,8 +306,10 @@ function renderHome(){
   var f=$("feed");$("h-note").hidden=!!S.user;
   if(!S.loaded){f.innerHTML='<div class="empty">読み込み中…</div>';return}
   if(!S.posts.length){f.innerHTML='<div class="empty"><img class="mascot big" src="'+PIPPI+'" alt=""><br>まだ記録がありません。'+(canPost()?'<br>最初のランチを投稿しましょう。':'')+'</div>';return}
-  f.innerHTML='<h2 class="sec">最新の投稿</h2>'+S.posts.map(cardHtml).join("");
+  f.innerHTML='<h2 class="sec">最新の投稿</h2>'+S.posts.slice(0,homeN).map(cardHtml).join("")+(S.posts.length>homeN?'<div style="margin-top:6px"><button class="btn" onclick="homeMore()">もっと見る</button></div>':"");
 }
+var homeN=10;
+function homeMore(){homeN+=10;renderHome()}
 function chip(m){S.favOnly=(m==="fav");S.monthly=(m==="mon");renderAlbum()}
 function renderAlbum(){
   $("c-all").className=(!S.favOnly&&!S.monthly)?"on":"";$("c-mon").className=S.monthly?"on":"";$("c-fav").className=S.favOnly?"on":"";
