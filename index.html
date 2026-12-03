@@ -501,7 +501,7 @@ function renderFriends(){
   var b=$("friends");if(!b)return;
   if(!S.user){
     var su=S.auth==="signup";
-    b.innerHTML='<h2 class="ptitle">ログイン・登録</h2><p class="hint">ログインしなくても、みんなのランチは見られます。<br>投稿できるのは、招待された友達だけです。</p><div class="chips"><button class="'+(su?"":"on")+'" onclick="setAuth(\'login\')">ログイン</button><button class="'+(su?"on":"")+'" onclick="setAuth(\'signup\')">招待コードで登録</button></div>'+
+    b.innerHTML='<h2 class="ptitle">ログイン・登録</h2><p class="hint" style="font-size:13px">ログインしなくても、みんなのランチは見られます。<br>投稿できるのは、招待された友達だけです。</p><div class="chips"><button class="'+(su?"":"on")+'" onclick="setAuth(\'login\')">ログイン</button><button class="'+(su?"on":"")+'" onclick="setAuth(\'signup\')">招待コードで登録</button></div>'+
     (su?'<label>ニックネーム <small>（みんなに表示されます）</small></label><input id="a-nick" maxlength="20"><label>招待コード</label><input id="a-code" value="'+esc(S.code)+'" autocapitalize="off" autocomplete="off">':"")+
     '<label>メールアドレス <small>（公開されません）</small></label><input id="a-mail" type="email" autocomplete="email"><label>パスワード <small>（8文字以上）</small></label><input id="a-pass" type="password" autocomplete="'+(su?"new-password":"current-password")+'"><div style="margin-top:18px"><button class="btn main" onclick="doAuth()">'+(su?"登録する":"ログイン")+'</button></div>';
     return;
