@@ -59,6 +59,7 @@ nav .in{display:flex;width:100%;max-width:520px}
 nav button{flex:1;min-width:0;padding:0 2px;white-space:nowrap;min-height:60px;border:0;background:none;color:var(--sub);font-family:inherit;font-size:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer}nav button span{font-size:26px;line-height:1}nav button.on{color:var(--ink);font-weight:700}
 .ov{position:fixed;inset:0;background:var(--bg);z-index:10;overflow-y:auto;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 .ov .in{max-width:520px;margin:0 auto;padding:12px 16px 40px}.ov .pics img{width:100%;border-radius:12px;margin-bottom:10px;display:block}
+.pics .pw{position:relative;margin-bottom:10px}.pics .pw img{margin-bottom:0}
 .dlg{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:20;display:flex;align-items:center;justify-content:center;padding:24px}.dlg>div{background:var(--surface);border-radius:16px;padding:22px;max-width:340px;width:100%}.dlg .r{display:flex;gap:10px;margin-top:16px}
 #err{background:#FDE7E4;color:#8A1C14;border-radius:10px;padding:10px 14px;font-size:17px;margin:0 0 14px}
 #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:16px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90%;text-align:center;z-index:30}#toast.on{opacity:1}
@@ -274,7 +275,7 @@ async function loadData(){
   var b=await sb.from("public_profiles").select("id,nickname");S.names={};(b.data||[]).forEach(function(r){S.names[r.id]=r.nickname});
   var c=await sb.from("shops").select("*").order("name");S.shops=c.data||[];
   var cm=await sb.from("comments").select("*").order("created_at");S.comments=cm.error?[]:(cm.data||[]);
-  if(S.user){var d=await sb.from("post_favorites").select("post_id");S.favs=new Set((d.data||[]).map(function(r){return r.post_id}))}else S.favs=new Set();
+  if(S.user){var d=await sb.from("photo_favorites").select("photo_id");S.favs=new Set((d.data||[]).map(function(r){return r.photo_id}))}else S.favs=new Set();
   if(S.user){var sf=await sb.from("shop_favorites").select("shop_id");S.sfavs=new Set((sf.data||[]).map(function(r){return r.shop_id}))}else S.sfavs=new Set();
   S.loaded=true;renderAll();
 }
@@ -298,8 +299,8 @@ function webUrl(s){return okUrl(s.web_url)?s.web_url:"https://www.google.com/sea
 function instaUrl(s){return okUrl(s.insta_url)?s.insta_url:"https://www.google.com/search?q="+encodeURIComponent(s.name+" "+(s.area||"")+" Instagram")}
 function postText(p){return (p.shops.name+" "+(p.shops.area||"")+" "+p.menu+" "+(p.note||"")+" "+(p.companions||"")).toLowerCase()}
 function cardHtml(p){
-  var ph=photos(p),f=S.favs.has(p.id),i=p.id,s=p.shops;
-  return '<article class="card"><div class="photo" onclick="openDetail(\''+i+'\')">'+(ph[0]?'<img src="'+purl(ph[0].storage_path)+'" alt="" loading="lazy">':"🍽")+'<button class="fav" aria-label="お気に入り" aria-pressed="'+f+'" onclick="event.stopPropagation();toggleFav(\''+i+'\')">'+(f?"♥":"♡")+'</button></div><div class="body" onclick="openDetail(\''+i+'\')"><div class="shline"><span class="shopt">'+esc(s.name)+' ›</span>'+(s.area?'<a class="arealk" href="'+esc(mapUrl(s))+'" target="_blank" rel="noopener" onclick="event.stopPropagation()">📍 '+esc(s.area)+'</a>':"")+'</div><p class="menu2">'+esc(p.menu)+(p.rating?'　<span class="stars">'+stars(p.rating)+'</span>':"")+'</p><p class="meta2">'+fd(p.lunch_date)+'　投稿：'+esc(nick(p.author_id))+cmtCount(p.id)+'</p></div></article>';
+  var ph=photos(p),f=!!ph[0]&&S.favs.has(ph[0].id),i=p.id,s=p.shops;
+  return '<article class="card"><div class="photo" onclick="openDetail(\''+i+'\')">'+(ph[0]?'<img src="'+purl(ph[0].storage_path)+'" alt="" loading="lazy">':"🍽")+(ph[0]?'<button class="fav" aria-label="お気に入り" aria-pressed="'+f+'" onclick="event.stopPropagation();toggleFav(\''+ph[0].id+'\')">'+(f?"♥":"♡")+'</button>':"")+'</div><div class="body" onclick="openDetail(\''+i+'\')"><div class="shline"><span class="shopt">'+esc(s.name)+' ›</span>'+(s.area?'<a class="arealk" href="'+esc(mapUrl(s))+'" target="_blank" rel="noopener" onclick="event.stopPropagation()">📍 '+esc(s.area)+'</a>':"")+'</div><p class="menu2">'+esc(p.menu)+(p.rating?'　<span class="stars">'+stars(p.rating)+'</span>':"")+'</p><p class="meta2">'+fd(p.lunch_date)+'　投稿：'+esc(nick(p.author_id))+cmtCount(p.id)+'</p></div></article>';
 }
 function renderHome(){
   var f=$("feed");$("h-note").hidden=!!S.user;
@@ -312,20 +313,20 @@ function renderAlbum(){
   $("c-all").className=(!S.favOnly&&!S.monthly)?"on":"";$("c-mon").className=S.monthly?"on":"";$("c-fav").className=S.favOnly?"on":"";
   var g=$("grid"),q=($("q-a").value||"").trim().toLowerCase();$("a-hint").hidden=true;
   if(S.favOnly&&!S.user){g.innerHTML='<div class="empty" style="grid-column:1/-1">ログインするとお気に入りが使えます</div>';return}
-  var list=S.posts.filter(function(p){return (!S.favOnly||S.favs.has(p.id))&&(!q||postText(p).indexOf(q)>-1)});
+  var list=S.posts.filter(function(p){return (!S.favOnly||photos(p).some(function(x){return S.favs.has(x.id)}))&&(!q||postText(p).indexOf(q)>-1)});
   if(!list.length){g.innerHTML='<div class="empty" style="grid-column:1/-1">'+(q?"見つかりませんでした":(S.favOnly?"お気に入りはまだありません":"写真はまだありません"))+'</div>';return}
   var h="",last="";
   list.forEach(function(p){
     if(S.monthly&&p.lunch_date.slice(0,7)!==last){last=p.lunch_date.slice(0,7);h+='<h2 class="mh" style="grid-column:1/-1;margin:12px 4px 2px">'+last.slice(0,4)+"年"+Number(last.slice(5))+"月</h2>"}
-    var ph=photos(p),fv=S.favs.has(p.id);(ph.length?ph:[null]).forEach(function(x){h+='<div onclick="openDetail(\''+p.id+'\')">'+(x?'<img src="'+purl(x.storage_path)+'" alt="" loading="lazy">':"🍽")+(fv?'<span class="hb">♥</span>':"")+'</div>'});
+    var ph=photos(p);if(S.favOnly)ph=ph.filter(function(x){return S.favs.has(x.id)});(ph.length?ph:[null]).forEach(function(x){var fv=!!x&&S.favs.has(x.id);h+='<div onclick="openDetail(\''+p.id+'\')">'+(x?'<img src="'+purl(x.storage_path)+'" alt="" loading="lazy">':"🍽")+(fv?'<span class="hb">♥</span>':"")+'</div>'});
   });
-  $("a-hint").hidden=!list.some(function(p){return S.favs.has(p.id)});g.innerHTML=h;
+  $("a-hint").hidden=!list.some(function(p){return photos(p).some(function(x){return S.favs.has(x.id)})});g.innerHTML=h;
 }
-async function favDetail(id){await toggleFav(id);var st=$("detail").scrollTop;openDetail(id);$("detail").scrollTop=st}
+async function favDetail(id){await toggleFav(id);var st=$("detail").scrollTop;openDetail(S.openId);$("detail").scrollTop=st}
 async function toggleFav(id){
   if(!S.user){say("ログインするとお気に入りに入れられます");return}
   var on=S.favs.has(id);
-  var r=on?await sb.from("post_favorites").delete().eq("post_id",id).eq("user_id",S.user.id):await sb.from("post_favorites").insert({post_id:id,user_id:S.user.id});
+  var r=on?await sb.from("photo_favorites").delete().eq("photo_id",id).eq("user_id",S.user.id):await sb.from("photo_favorites").insert({photo_id:id,user_id:S.user.id});
   if(r.error)return err(r.error);
   if(on)S.favs.delete(id);else S.favs.add(id);renderAll();
 }
@@ -333,9 +334,9 @@ async function toggleFav(id){
 function openDetail(id){
   var p=postById(id);if(!p)return;S.openId=id;
   var h='<button class="btn" style="margin-bottom:14px" onclick="$(\'detail\').hidden=true">← もどる</button><div class="pics">';
-  photos(p).forEach(function(x){h+='<img src="'+purl(x.storage_path)+'" alt="">'});
+  photos(p).forEach(function(x){var fv=S.favs.has(x.id);h+='<div class="pw"><img src="'+purl(x.storage_path)+'" alt=""><button class="fav" aria-label="お気に入り" aria-pressed="'+fv+'" onclick="favDetail(\''+x.id+'\')">'+(fv?"♥":"♡")+'</button></div>'});
   h+='</div><h2 style="font-size:26px;margin:8px 4px 0;cursor:pointer;color:var(--ink)" onclick="goShop(\''+p.shop_id+'\')">'+esc(p.shops.name)+esc(areaTxt(p.shops))+' ›</h2><p style="margin:2px 4px 8px">'+esc(p.menu)+'</p><p class="meta" style="margin:0 4px 12px">'+(p.rating?'<span class="stars">'+stars(p.rating)+'</span><br>':"")+fd(p.lunch_date)+(p.price?"　"+Number(p.price).toLocaleString("ja-JP")+"円":"")+'<br>投稿：'+esc(nick(p.author_id))+(p.companions?"　一緒に："+esc(p.companions):"")+'</p>';
-  h+='<div style="margin:0 4px 12px"><a class="lk" href="'+esc(mapUrl(p.shops))+'" target="_blank" rel="noopener">📍 地図</a><button class="lk" style="border:0;font-family:inherit;cursor:pointer" onclick="favDetail(\''+id+'\')">'+(S.favs.has(id)?"♥ お気に入り済み":"♡ お気に入りに入れる")+'</button></div>';if(p.note)h+='<p style="margin:0 4px 20px;white-space:pre-wrap">'+esc(p.note)+'</p>';
+  h+='<div style="margin:0 4px 12px"><a class="lk" href="'+esc(mapUrl(p.shops))+'" target="_blank" rel="noopener">📍 地図</a></div>';if(p.note)h+='<p style="margin:0 4px 20px;white-space:pre-wrap">'+esc(p.note)+'</p>';
   h+=commentsHtml(id);
   if(canEdit(p))h+='<button class="btn" style="margin-bottom:10px" onclick="startEdit(\''+id+'\')">この記録を編集する</button><button class="btn del" onclick="$(\'dlg\').hidden=false">この記録を削除する</button>';
   $("d-in").innerHTML=h;$("detail").hidden=false;$("detail").scrollTop=0;
